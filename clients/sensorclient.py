@@ -1,16 +1,18 @@
-import time
-import math
-import requests
 import datetime
 import logging
+import math
+import time
+
+import requests
+
+import common
 
 log_format = "%(asctime)s: %(message)s"
 logging.basicConfig(format=log_format, level=logging.INFO, datefmt="%H:%M:%S")
 
-import common
-
 TEMPERATURE_SENSOR_CLIENT_SLEEP_TIME = 4
 TEMP_RANGE = 40
+
 
 class SensorClient:
     """
@@ -31,23 +33,30 @@ class SensorClient:
 
         logging.info(f"Sensor measured {self.did}: {temp}")
 
-        measurement =  common.SensorMeasurement(str(datetime.datetime.now().isoformat()),
-                                                str(temp),"Deg C")
+        measurement = common.SensorMeasurement(
+            str(datetime.datetime.now().isoformat()),
+            temp,
+            "Deg C",
+        )
 
         return measurement
 
-    def put_measurement(self,m: common.SensorMeasurement) -> requests.Response:
+    def put_measurement(self, m: common.SensorMeasurement) -> requests.Response:
         """
         This method sends a PUT request to update the current temperature
         recorded in the cloud service
         """
 
         logging.info(f"Sensor client {self.did} update starting")
-        response = None
 
-        # TODO
+        url = common.BASE_URL + f"sensor/{self.did}/current"
+        headers = {"Content-Type": "application/json"}
+        response = requests.put(url, headers=headers, data=m.to_json_str())
+
+        logging.info(
+            f"Sensor client {self.did} update finished with status {response.status_code}"
+        )
         return response
-
 
     def run(self):
         """
@@ -56,14 +65,11 @@ class SensorClient:
         """
 
         while True:
-
             m = self.do_measurement()
-
-            r = self.put_measurement(m)
-
+            self.put_measurement(m)
             time.sleep(TEMPERATURE_SENSOR_CLIENT_SLEEP_TIME)
 
-if __name__ == '__main__':
 
+if __name__ == '__main__':
     sensor = SensorClient(common.TEMPERATURE_SENSOR_DID)
     sensor.run()

@@ -18,7 +18,7 @@ class SmartHouseInfo(BaseModel):
     no_devices: int
 
     @staticmethod
-    def from_obj(house: SmartHouse) -> SmartHouseInfo:
+    def from_obj(house: SmartHouse) -> "SmartHouseInfo":
         return SmartHouseInfo(
             no_rooms=len(house.get_rooms()),
             no_floors=len(house.get_floors()),
@@ -32,7 +32,7 @@ class FloorInfo(BaseModel):
     rooms: list[int]
 
     @staticmethod
-    def from_obj(floor: Floor) -> FloorInfo:
+    def from_obj(floor: Floor) -> "FloorInfo":
         return FloorInfo(
             fid=floor.level,
             rooms=[r.rid for r in floor.rooms]
@@ -47,23 +47,40 @@ class RoomInfo(BaseModel):
     devices: list[str]
 
     @staticmethod
-    def from_obj(room: Room) -> RoomInfo:
-
-        # TODO
-        pass
+    def from_obj(room: Room) -> "RoomInfo":
+        return RoomInfo(
+            rid=room.rid,
+            room_size=room.room_size,
+            room_name=room.room_name,
+            floor=room.floor.level,
+            devices=[d.id for d in room.devices],
+        )
 
 class DeviceInfo(BaseModel):
 
-    # TODO
+    id: str
+    model_name: str
+    supplier: str
+    device_type: str
+    is_sensor: bool
+    is_actuator: bool
+    room: int | None
+    floor: int | None
 
     @staticmethod
-    def from_obj(device: Device) -> DeviceInfo:
-
-        # TODO
-        pass
+    def from_obj(device: Device) -> "DeviceInfo":
+        room = device.room
+        return DeviceInfo(
+            id=device.id,
+            model_name=device.model_name,
+            supplier=device.supplier,
+            device_type=device.device_type,
+            is_sensor=device.is_sensor(),
+            is_actuator=device.is_actuator(),
+            room=room.rid if room else None,
+            floor=room.floor.level if room else None,
+        )
 
 class ActuatorStateInfo(BaseModel):
 
-    # TODO
-    pass
-
+    state: Literal["on", "off"]

@@ -1,13 +1,15 @@
-import time
-import requests
-
 import logging
-log_format = "%(asctime)s: %(message)s"
-logging.basicConfig(format=log_format, level=logging.INFO, datefmt="%H:%M:%S")
+import time
+
+import requests
 
 import common
 
+log_format = "%(asctime)s: %(message)s"
+logging.basicConfig(format=log_format, level=logging.INFO, datefmt="%H:%M:%S")
+
 LIGHTBULB_CLIENT_SLEEP_TIME = 4
+
 
 class ActuatorClient:
     """
@@ -20,19 +22,21 @@ class ActuatorClient:
         self.state = common.ActuatorState('off')
 
     def get_state(self) -> str:
-
         """
         This method sends a GET request to the cloud service to
         read/obtain the current state of the light bulb actuator.
         """
 
         logging.info(f"Actuator Client {self.did} retrieving state")
-        actuator_state = None
+        url = common.BASE_URL + f"actuator/{self.did}/state"
+        response = requests.get(url)
+        response.raise_for_status()
 
-        # TODO
+        actuator_state = common.ActuatorState.from_json_str(response.text)
+        self.state = actuator_state
 
-        return None
-
+        logging.info(f"Actuator Client {self.did} state is now {self.state.state}")
+        return self.state.state
 
     def run(self):
         """
@@ -41,10 +45,11 @@ class ActuatorClient:
         in the cloud service
         """
 
-        # TODO
+        while True:
+            self.get_state()
+            time.sleep(LIGHTBULB_CLIENT_SLEEP_TIME)
 
 
 if __name__ == '__main__':
-
     actuator = ActuatorClient(common.LIGHT_BULB_ACTUATOR_DID)
     actuator.run()

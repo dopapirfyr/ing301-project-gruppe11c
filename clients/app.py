@@ -1,5 +1,7 @@
-import common
 import requests
+
+import common
+
 
 class SmartHouseApp:
     """
@@ -22,26 +24,26 @@ class SmartHouseApp:
 
         url = common.BASE_URL + f"actuator/{self.actuator_did}/state"
 
-        payload = {}
-        headers = {}
-
-        response = requests.request("GET", url, headers=headers, data=payload)
+        response = requests.get(url)
+        response.raise_for_status()
 
         actuator_state = common.ActuatorState.from_json_str(response.text)
 
         return actuator_state.state
 
-    def update_bulb_state(self,new_state) -> requests.Response:
+    def update_bulb_state(self, new_state) -> requests.Response:
         """
         This method sends a PUT request to the cloud state to obtain
         the current state of the light bulb actuator
         """
 
-        # TODO START
+        url = common.BASE_URL + f"actuator/{self.actuator_did}/state"
+        headers = {"Content-Type": "application/json"}
+        actuator_state = common.ActuatorState(new_state)
 
-        pass
-
-        # TODO END
+        response = requests.put(url, headers=headers, data=actuator_state.to_json_str())
+        response.raise_for_status()
+        return response
 
     def get_temperature(self) -> float:
         """
@@ -49,48 +51,48 @@ class SmartHouseApp:
         the current temperature recorded for the temperature sensor
         """
 
-        # TODO START
+        url = common.BASE_URL + f"sensor/{self.sensor_did}/current"
+        response = requests.get(url)
+        response.raise_for_status()
 
-        pass
-
-        # TODO END
+        measurement = common.SensorMeasurement.from_json_str(response.text)
+        return measurement.value
 
     def main(self):
 
         is_active = True
 
         while is_active:
-
             print("---- SmartHouse Control App ----\nSelect option:\n1. Toggle Lightbulb \n2. Show Temperature\n3. Quit\n")
             user_input = input(">>> ")
 
-            if not user_input.isdigit() and int(user_input) in {1, 2, 3}:
+            if not user_input.isdigit() or int(user_input) not in {1, 2, 3}:
                 print(f"Unrecognized input: '{user_input}'")
-            else:
-                selected_option = int(user_input)
-                if selected_option == 1:
+                continue
 
-                    current_state = self.get_bulb_state()
-                    print(f'Current state lightbulb: {current_state}')
+            selected_option = int(user_input)
+            if selected_option == 1:
+                current_state = self.get_bulb_state()
+                print(f'Current state lightbulb: {current_state}')
 
-                    if current_state == 'off':
-                        current_state = 'on'
-                    else:
-                        current_state = 'off'
-
-                    self.update_bulb_state(current_state)
-                    new_state = self.get_bulb_state()
-                    print(f'New state lightbulb: {new_state}')
-
-                elif selected_option == 2:
-
-                    value = self.get_temperature()
-                    print(f'Current temperature: {value}')
-
+                if current_state == 'off':
+                    current_state = 'on'
                 else:
-                    is_active = False
+                    current_state = 'off'
+
+                self.update_bulb_state(current_state)
+                new_state = self.get_bulb_state()
+                print(f'New state lightbulb: {new_state}')
+
+            elif selected_option == 2:
+                value = self.get_temperature()
+                print(f'Current temperature: {value}')
+
+            else:
+                is_active = False
 
         print("App shutting down")
+
 
 if __name__ == '__main__':
     app = SmartHouseApp()
